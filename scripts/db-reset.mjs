@@ -17,7 +17,11 @@ if (!ALLOWED.includes(db) || !["localhost", "127.0.0.1", "::1"].includes(host)) 
 
 console.log(`Resetting ${db} on ${host} ...`);
 const prismaCli = path.resolve("node_modules/prisma/build/index.js");
-const res = spawnSync(process.execPath, [prismaCli, "migrate", "reset", "--force"], {
-  stdio: "inherit",
-});
-process.exit(res.status ?? 1);
+const prisma = (...args) =>
+  spawnSync(process.execPath, [prismaCli, ...args], { stdio: "inherit" }).status ?? 1;
+
+const resetStatus = prisma("migrate", "reset", "--force");
+if (resetStatus !== 0) process.exit(resetStatus);
+
+// Prisma 7 no longer seeds automatically after migrate reset, so run it explicitly.
+process.exit(prisma("db", "seed"));
