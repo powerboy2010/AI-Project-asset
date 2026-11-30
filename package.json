@@ -27,7 +27,9 @@
     "db:seed": "node scripts/with-env.mjs .env -- npx prisma db seed",
     "db:migrate": "node scripts/with-env.mjs .env -- npx prisma migrate dev",
     "db:migrate:staging": "node scripts/with-env.mjs .env.staging -- npx prisma migrate deploy",
-    "db:seed:staging": "node scripts/with-env.mjs .env.staging -- npx prisma db seed"
+    "db:seed:staging": "node scripts/with-env.mjs .env.staging -- npx prisma db seed",
+    "admin:reset-password": "node scripts/with-env.mjs .env -- npx tsx prisma/reset-admin-password.ts",
+    "admin:reset-password:staging": "node scripts/with-env.mjs .env.staging -- npx tsx prisma/reset-admin-password.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

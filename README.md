@@ -203,6 +203,7 @@ npm run db:reset:staging
 | `npm run cert` | สร้าง certificate HTTPS ด้วย mkcert (รันใหม่เมื่อ IP เครื่องเปลี่ยน) |
 | `npm run db:migrate` | สร้าง migration ใหม่จาก `prisma/schema.prisma` และใช้กับ `asset_dev` (ไม่ลบข้อมูล ถ้าไม่จำเป็น) |
 | `npm run db:migrate:staging` | ใช้ migration ที่มีอยู่กับ `asset_staging` (`migrate deploy`) |
+| `npm run admin:reset-password` (`:staging`) | ลืมรหัส admin: ตั้งรหัสของ `SEED_ADMIN_USERNAME` เป็นค่า `SEED_ADMIN_PASSWORD` ในไฟล์ env, ปลดการหน่วง login และ Block โดยไม่ลบข้อมูลอื่น |
 | `npm run db:reset` / `db:reset:staging` | ⚠️ ลบข้อมูลทั้งหมดใน `asset_dev` / `asset_staging` แล้วสร้างใหม่พร้อมข้อมูลตัวอย่าง |
 | `npm run lint` / `npm run typecheck` | ตรวจโค้ด |
 | `npm run format` | จัดรูปแบบโค้ดด้วย Prettier |
