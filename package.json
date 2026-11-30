@@ -24,10 +24,14 @@
     "db:create": "node scripts/create-databases.mjs",
     "db:reset": "node scripts/with-env.mjs .env -- node scripts/db-reset.mjs",
     "db:reset:staging": "node scripts/with-env.mjs .env.staging -- node scripts/db-reset.mjs",
-    "db:seed": "prisma db seed"
+    "db:seed": "node scripts/with-env.mjs .env -- npx prisma db seed",
+    "db:migrate": "node scripts/with-env.mjs .env -- npx prisma migrate dev",
+    "db:migrate:staging": "node scripts/with-env.mjs .env.staging -- npx prisma migrate deploy",
+    "db:seed:staging": "node scripts/with-env.mjs .env.staging -- npx prisma db seed"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@node-rs/argon2": "^2.2.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "class-variance-authority": "^0.7.1",

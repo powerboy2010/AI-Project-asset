@@ -1,10 +1,23 @@
-// ข้อมูลตัวอย่างสำหรับ asset_dev / asset_staging
-// ขั้น 0.5 วางโครงไว้ก่อน ข้อมูลจริงจะเพิ่มทีละส่วนตามขั้น 1-7 (ผู้ใช้, ทรัพย์สิน, คำขอยืม, รอบตรวจนับ)
+// npx prisma db seed (รันอัตโนมัติใน npm run db:reset)
+// ข้อมูลตัวอย่างจำนวนมาก (ทรัพย์สิน ~200 ชิ้น, คำขอยืม, รอบตรวจนับ) จะเพิ่มทีละส่วนตามขั้น 3-7
 import { prisma } from "../src/lib/db";
+import { seedAdminFromEnv, seedBase } from "./seed-data";
 
 async function main() {
   const [{ db }] = await prisma.$queryRaw<{ db: string }[]>`SELECT current_database() AS db`;
-  console.log(`Seeding ${db}: nothing to seed yet (models arrive in step 1).`);
+  const admin = seedAdminFromEnv();
+  const { adminCreated } = await seedBase(prisma, admin);
+
+  console.log(`Seeded ${db}: statuses + asset types.`);
+  if (!admin) {
+    console.log("No first admin: set SEED_ADMIN_USERNAME and SEED_ADMIN_PASSWORD in the env file.");
+  } else {
+    console.log(
+      adminCreated
+        ? `Created admin "${admin.username.toLowerCase()}".`
+        : `Admin "${admin.username.toLowerCase()}" already exists (password unchanged).`,
+    );
+  }
 }
 
 main()

@@ -1,13 +1,219 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Schema ของระบบทะเบียนทรัพย์สิน IT
+// ดู design: docs/superpowers/specs/2026-11-29-it-asset-management-design.md
+//
+// หลักการ
+// - ลบแบบ soft delete (deletedAt) ทุกตารางที่ผู้ใช้ลบได้
+// - เลขที่ต้องไม่ซ้ำ บังคับเฉพาะแถวที่ยังไม่ถูกลบ (partial unique index) เพื่อให้นำเลขของรายการที่ลบแล้วกลับมาใช้ได้
+// - ทุกการเปลี่ยนแปลงบันทึกใน AuditLog ผ่าน service layer (ขั้น 2-3)
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+// ---------- ผู้ใช้ ----------
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum AuthSource {
+  LOCAL
+  AD
+}
+
+model User {
+  id               String     @id @default(cuid())
+  /// เก็บเป็นตัวพิมพ์เล็กเสมอ (normalize ใน service) เพื่อให้ไม่ซ้ำแบบไม่สนตัวพิมพ์
+  username         String
+  fullName         String
+  email            String?
+  departmentId     Int?
+  role             Role       @default(USER)
+  status           UserStatus @default(ACTIVE)
+  authSource       AuthSource @default(LOCAL)
+  /// ผู้ใช้ AD ไม่มี password hash
+  passwordHash     String?
+  /// จำนวนครั้งที่ login ผิดติดกัน (ใช้หน่วงเวลา 5 นาทีเมื่อผิดครบ 5 ครั้ง)
+  failedLoginCount Int        @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  deletedAt        DateTime?
+
+  department     Department?  @relation(fields: [departmentId], references: [id])
+  assetsCreated  Asset[]      @relation("AssetCreatedBy")
+  assetsUpdated  Asset[]      @relation("AssetUpdatedBy")
+  photosUploaded AssetPhoto[]
+  auditLogs      AuditLog[]
+
+  @@unique([username], map: "User_username_active_key", where: { deletedAt: null })
+  @@index([departmentId])
+}
+
+// ---------- ข้อมูลอ้างอิง ----------
+
+model AssetType {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assets Asset[]
+}
+
+model Brand {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assets Asset[]
+}
+
+model Department {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assets Asset[]
+  users  User[]
+}
+
+model Location {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assets Asset[]
+}
+
+/// ความหมายที่ระบบใช้ตัดสินใจ (จองได้ไหม, นับในการตรวจนับไหม) ตายตัว 4 ค่า
+/// Admin เปลี่ยนได้แค่ชื่อที่แสดง (AssetStatus.name)
+enum StatusMeaning {
+  IN_USE
+  BROKEN
+  SPARE
+  REJECT
+}
+
+model AssetStatus {
+  id            Int           @id @default(autoincrement())
+  name          String        @unique
+  systemMeaning StatusMeaning @unique
+  sortOrder     Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  assets Asset[]
+}
+
+// ---------- ทรัพย์สิน ----------
+
+model Asset {
+  id           Int       @id @default(autoincrement())
+  /// Asset IT No. บังคับกรอก ใช้เป็นข้อมูลใน QR
+  itNo         String
+  /// Asset Account No. เลขทรัพย์สินทางบัญชี ว่างได้
+  accountNo    String?
+  serialNo     String?
+  assetTypeId  Int
+  brandId      Int?
+  departmentId Int?
+  locationId   Int?
+  statusId     Int
+  remark       String?
+  /// อยู่ใน catalog ให้ยืมได้ (จัดการในหน้า Catalog ขั้น 5)
+  loanable     Boolean   @default(false)
+  createdById  String
+  updatedById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  assetType  AssetType    @relation(fields: [assetTypeId], references: [id])
+  brand      Brand?       @relation(fields: [brandId], references: [id])
+  department Department?  @relation(fields: [departmentId], references: [id])
+  location   Location?    @relation(fields: [locationId], references: [id])
+  status     AssetStatus  @relation(fields: [statusId], references: [id])
+  createdBy  User         @relation("AssetCreatedBy", fields: [createdById], references: [id])
+  updatedBy  User?        @relation("AssetUpdatedBy", fields: [updatedById], references: [id])
+  macs       AssetMac[]
+  photos     AssetPhoto[]
+
+  @@unique([itNo], map: "Asset_itNo_active_key", where: { deletedAt: null })
+  @@unique([serialNo], map: "Asset_serialNo_active_key", where: { deletedAt: null })
+  @@unique([accountNo], map: "Asset_accountNo_active_key", where: { deletedAt: null })
+  @@index([assetTypeId])
+  @@index([departmentId])
+  @@index([locationId])
+  @@index([statusId])
+}
+
+model AssetMac {
+  id      Int    @id @default(autoincrement())
+  assetId Int
+  /// รูปแบบมาตรฐาน AA:BB:CC:DD:EE:FF (normalize ใน service)
+  mac     String
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([assetId, mac])
+  @@index([mac])
+}
+
+model AssetPhoto {
+  id           Int      @id @default(autoincrement())
+  assetId      Int
+  /// path ภายใน STORAGE_DIR (ไม่ใช่ path เต็ม เพื่อย้ายเครื่องได้)
+  storagePath  String
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  sortOrder    Int      @default(0)
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  asset      Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  uploadedBy User  @relation(fields: [uploadedById], references: [id])
+
+  @@index([assetId])
+}
+
+// ---------- Audit log ----------
+
+model AuditLog {
+  id       BigInt   @id @default(autoincrement())
+  /// ผู้กระทำ (null = ระบบ หรือ login ที่ไม่ระบุตัวตนได้)
+  actorId  String?
+  /// เช่น CREATE, UPDATE, DELETE, LOGIN_SUCCESS, LOGIN_FAILED, LOGIN_THROTTLED
+  action   String
+  /// ชื่อ model เช่น Asset, User
+  entity   String
+  entityId String?
+  before   Json?
+  after    Json?
+  ip       String?
+  at       DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([entity, entityId])
+  @@index([actorId])
+  @@index([at])
 }

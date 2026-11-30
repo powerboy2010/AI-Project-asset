@@ -20,6 +20,7 @@ export default defineConfig({
         test: {
           name: "db",
           include: ["tests/db/**/*.test.ts"],
+          globalSetup: ["tests/setup/migrate-test-db.ts"],
           environment: "node",
           setupFiles: ["tests/setup/load-test-env.ts"],
           // DB tests share one database, so run files one at a time.

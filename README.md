@@ -6,7 +6,7 @@
 - ให้พนักงานจองและยืมอุปกรณ์จาก catalog
 - ตรวจนับทรัพย์สินประจำเดือนด้วยการสแกน QR และออกเอกสารให้แต่ละแผนก
 
-**สถานะปัจจุบัน (2026-11-30):** ขั้น 0 เสร็จแล้ว ขั้น 0.5 เหลือทดสอบจากมือถือจริง (ดู [docs/local-test-server.md](docs/local-test-server.md)) งานถัดไปคือ **ขั้น 1**
+**สถานะปัจจุบัน (2026-11-30):** ขั้น 0 เสร็จแล้ว ขั้น 0.5 เหลือทดสอบจากมือถือจริง (ดู [docs/local-test-server.md](docs/local-test-server.md)) ขั้น 1 (ฐานข้อมูลหลัก) เสร็จแล้ว งานถัดไปคือ **ขั้น 2**
 
 ---
 
@@ -166,13 +166,27 @@ npx playwright install chromium
    - แก้ `CHANGE_ME` ใน `DATABASE_URL` ของทั้งสองไฟล์เป็นรหัสผ่านของผู้ใช้ `postgres`
    - ใน `.env` ตั้ง `AUTH_SECRET` เป็นค่าสุ่ม: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
    - คัดลอก `.env.staging.example` เป็น `.env.staging` ใส่รหัสผ่านเดียวกัน และ `AUTH_SECRET` อีกค่าหนึ่ง
+   - ตั้ง `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` (อย่างน้อย 12 ตัว) ใน `.env` และ `.env.staging` เป็นบัญชี Admin คนแรกที่ seed จะสร้าง
 3. สร้างฐานข้อมูล `asset_dev`, `asset_test`, `asset_staging` (ใช้รหัสผ่านจาก `.env`):
 
 ```bash
 npm run db:create
 ```
 
-4. ตั้งเครื่องเป็น test server ให้มือถือเข้าได้ผ่าน HTTPS: ทำตาม [docs/local-test-server.md](docs/local-test-server.md) หัวข้อ 1
+4. สร้างตารางและข้อมูลตั้งต้น (สถานะ 4 ค่า, ประเภทอุปกรณ์, Admin คนแรก) ⚠️ ลบข้อมูลเดิมใน DB นั้น:
+
+```bash
+npm run db:reset
+```
+
+```bash
+npm run db:reset:staging
+```
+
+   - เมื่อมีการเพิ่ม migration ใหม่ (ดึงโค้ดใหม่มา) และไม่อยากลบข้อมูล ใช้ `npm run db:migrate` แทน
+   - `npm test` สร้างตารางใน `asset_test` ให้เองทุกครั้ง
+
+5. ตั้งเครื่องเป็น test server ให้มือถือเข้าได้ผ่าน HTTPS: ทำตาม [docs/local-test-server.md](docs/local-test-server.md) หัวข้อ 1
 
 ## 4.2 คำสั่งที่ใช้บ่อย
 
@@ -185,6 +199,8 @@ npm run db:create
 | `npm run dev:https` | โหมดพัฒนาผ่าน HTTPS ให้มือถือเข้าที่ `https://<IP>:3000` |
 | `npm run staging` | build แบบ production แล้วเปิดผ่าน HTTPS ที่ `https://<IP>:3443` ใช้ DB `asset_staging` (`staging:start` = ไม่ build ใหม่) |
 | `npm run cert` | สร้าง certificate HTTPS ด้วย mkcert (รันใหม่เมื่อ IP เครื่องเปลี่ยน) |
+| `npm run db:migrate` | สร้าง migration ใหม่จาก `prisma/schema.prisma` และใช้กับ `asset_dev` (ไม่ลบข้อมูล ถ้าไม่จำเป็น) |
+| `npm run db:migrate:staging` | ใช้ migration ที่มีอยู่กับ `asset_staging` (`migrate deploy`) |
 | `npm run db:reset` / `db:reset:staging` | ⚠️ ลบข้อมูลทั้งหมดใน `asset_dev` / `asset_staging` แล้วสร้างใหม่พร้อมข้อมูลตัวอย่าง |
 | `npm run lint` / `npm run typecheck` | ตรวจโค้ด |
 | `npm run format` | จัดรูปแบบโค้ดด้วย Prettier |
@@ -210,7 +226,7 @@ npm run db:create
 - [x] เตรียมเครื่องพัฒนา (หัวข้อ 3)
 - [x] ขั้น 0: โครงโปรเจกต์ Next.js + เครื่องมือ test
 - [ ] ขั้น 0.5: ตั้งเครื่องพัฒนาเป็น test server (PostgreSQL, HTTPS ให้มือถือเข้าได้, ข้อมูลทดสอบ) — script และคู่มือเสร็จแล้ว, staging ผ่าน HTTPS ทดสอบบนเครื่องผ่าน; รอทดสอบจากมือถือจริง (mkcert -install, firewall, ติดตั้ง CA บนมือถือ, เปิดกล้อง) และรัน `npm run db:reset`
-- [ ] ขั้น 1: ฐานข้อมูลหลัก
+- [x] ขั้น 1: ฐานข้อมูลหลัก
 - [ ] ขั้น 2: Login, การรอ 5 นาทีเมื่อ login ผิด, การ Block, User Management
 - [ ] ขั้น 3: ข้อมูลอ้างอิงและทะเบียนทรัพย์สิน
 - [ ] ขั้น 4: Excel, ป้าย QR, ระบบสร้าง PDF ภาษาไทย
