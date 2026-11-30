@@ -6,7 +6,7 @@
 - ให้พนักงานจองและยืมอุปกรณ์จาก catalog
 - ตรวจนับทรัพย์สินประจำเดือนด้วยการสแกน QR และออกเอกสารให้แต่ละแผนก
 
-**สถานะปัจจุบัน (2026-11-30):** ขั้น 0 เสร็จแล้ว ขั้น 0.5 เหลือทดสอบจากมือถือจริง (ดู [docs/local-test-server.md](docs/local-test-server.md)) ขั้น 1–2 เสร็จแล้ว งานถัดไปคือ **ขั้น 3**
+**สถานะปัจจุบัน (2026-11-30):** ขั้น 0 เสร็จแล้ว ขั้น 0.5 เหลือทดสอบจากมือถือจริง (ดู [docs/local-test-server.md](docs/local-test-server.md)) ขั้น 1–3 เสร็จแล้ว งานถัดไปคือ **ขั้น 4**
 
 ---
 
@@ -168,6 +168,7 @@ npx playwright install chromium
    - แก้ `CHANGE_ME` ใน `DATABASE_URL` ของทั้งสองไฟล์เป็นรหัสผ่านของผู้ใช้ `postgres`
    - ใน `.env` ตั้ง `AUTH_SECRET` เป็นค่าสุ่ม: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
    - คัดลอก `.env.staging.example` เป็น `.env.staging` ใส่รหัสผ่านเดียวกัน และ `AUTH_SECRET` อีกค่าหนึ่ง
+   - `SEED_DEMO_DATA="true"` ใน `.env` / `.env.staging` = ใส่ข้อมูลตัวอย่าง ~200 ทรัพย์สินตอน seed (ห้ามเปิดบน server จริง)
    - ตั้ง `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` (อย่างน้อย 8 ตัว) ใน `.env` และ `.env.staging` เป็นบัญชี Admin คนแรกที่ seed จะสร้าง
 3. สร้างฐานข้อมูล `asset_dev`, `asset_test`, `asset_staging` (ใช้รหัสผ่านจาก `.env`):
 
@@ -197,10 +198,11 @@ npm run db:reset:staging
 | `npm run dev` | เปิดเว็บโหมดพัฒนาที่ http://localhost:3000 |
 | `npm test` | รัน unit test และ integration test ที่ต่อ DB `asset_test` (อ่านจาก `.env.test`) |
 | `npm run test:unit` | รันเฉพาะ unit test (ไม่ต้องมี DB) |
-| `npm run test:e2e` | รัน E2E ด้วย Playwright ทั้งขนาดจอ desktop และมือถือ: build แบบ production แล้วเปิด server ที่ port 3100 ต่อ DB `asset_test` (ล้างข้อมูลและสร้างบัญชีทดสอบให้เอง) ตั้ง `E2E_SKIP_BUILD=1` เพื่อใช้ build เดิม |
+| `npm run test:e2e` | รัน E2E ด้วย Playwright ทั้งขนาดจอ desktop และมือถือ: build แบบ production ลงโฟลเดอร์ `.next-e2e` (รันพร้อม `npm run staging` ได้) แล้วเปิด server ที่ port 3100 ต่อ DB `asset_test` (ล้างข้อมูลและสร้างบัญชีทดสอบให้เอง) ตั้ง `E2E_SKIP_BUILD=1` เพื่อใช้ build เดิม |
 | `npm run dev:https` | โหมดพัฒนาผ่าน HTTPS ให้มือถือเข้าที่ `https://<IP>:3000` |
 | `npm run staging` | build แบบ production แล้วเปิดผ่าน HTTPS ที่ `https://<IP>:3443` ใช้ DB `asset_staging` (`staging:start` = ไม่ build ใหม่) |
 | `npm run cert` | สร้าง certificate HTTPS ด้วย mkcert (รันใหม่เมื่อ IP เครื่องเปลี่ยน) |
+| `npm run db:seed` (`:staging`) | ใส่ข้อมูลตั้งต้น/ตัวอย่างที่ยังไม่มี โดยไม่ลบข้อมูลเดิม |
 | `npm run db:migrate` | สร้าง migration ใหม่จาก `prisma/schema.prisma` และใช้กับ `asset_dev` (ไม่ลบข้อมูล ถ้าไม่จำเป็น) |
 | `npm run db:migrate:staging` | ใช้ migration ที่มีอยู่กับ `asset_staging` (`migrate deploy`) |
 | `npm run admin:reset-password` (`:staging`) | ลืมรหัส admin: ตั้งรหัสของ `SEED_ADMIN_USERNAME` เป็นค่า `SEED_ADMIN_PASSWORD` ในไฟล์ env, ปลดการหน่วง login และ Block โดยไม่ลบข้อมูลอื่น |
@@ -231,7 +233,7 @@ npm run db:reset:staging
 - [ ] ขั้น 0.5: ตั้งเครื่องพัฒนาเป็น test server (PostgreSQL, HTTPS ให้มือถือเข้าได้, ข้อมูลทดสอบ) — script และคู่มือเสร็จแล้ว, staging ผ่าน HTTPS ทดสอบบนเครื่องผ่าน; รอทดสอบจากมือถือจริง (mkcert -install, firewall, ติดตั้ง CA บนมือถือ, เปิดกล้อง) และรัน `npm run db:reset`
 - [x] ขั้น 1: ฐานข้อมูลหลัก
 - [x] ขั้น 2: Login, การรอ 5 นาทีเมื่อ login ผิด, การ Block, User Management
-- [ ] ขั้น 3: ข้อมูลอ้างอิงและทะเบียนทรัพย์สิน
+- [x] ขั้น 3: ข้อมูลอ้างอิงและทะเบียนทรัพย์สิน
 - [ ] ขั้น 4: Excel, ป้าย QR, ระบบสร้าง PDF ภาษาไทย
 - [ ] ขั้น 5: Catalog, การจองแบบกันจองซ้อน, ใบยืม-คืน
 - [ ] ขั้น 6: แจ้งเตือนในเว็บ

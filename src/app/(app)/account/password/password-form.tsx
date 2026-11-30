@@ -1,11 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError, FormStatus } from "@/components/form/form-status";
-import { initialActionState } from "@/lib/action-types";
+import { useFormAction } from "@/components/form/use-form-action";
 import { changePasswordAction } from "@/lib/auth/actions";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/config";
 import { th } from "@/messages/th";
@@ -17,9 +16,9 @@ const fields = [
 ] as const;
 
 export function PasswordForm() {
-  const [state, formAction, pending] = useActionState(changePasswordAction, initialActionState);
+  const { state, onSubmit, pending } = useFormAction(changePasswordAction);
   return (
-    <form action={formAction} className="max-w-sm space-y-4">
+    <form onSubmit={onSubmit} className="max-w-sm space-y-4">
       {fields.map((f) => (
         <div key={f.name} className="space-y-2">
           <Label htmlFor={f.name}>{f.label}</Label>

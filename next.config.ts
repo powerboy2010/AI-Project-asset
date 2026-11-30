@@ -9,6 +9,13 @@ const lanIPs = Object.values(os.networkInterfaces())
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // E2E builds into its own folder so it never fights a running staging server over files.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+  // File tracing copies sharp's .node binary but not the libvips DLL/.so next to it, so the
+  // standalone build can't load sharp. Include the whole native folder for every route.
+  outputFileTracingIncludes: {
+    "/**": ["./node_modules/@img/*/lib/**/*"],
+  },
   allowedDevOrigins: lanIPs,
   cacheComponents: true,
   partialPrefetching: true,

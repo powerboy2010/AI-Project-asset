@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldError, FormStatus } from "@/components/form/form-status";
-import { initialActionState, type ActionState } from "@/lib/action-types";
+import { selectClass } from "@/components/form/select-class";
+import { useFormAction } from "@/components/form/use-form-action";
+import type { ActionState } from "@/lib/action-types";
 import { th } from "@/messages/th";
 
 const t = th.users;
@@ -19,9 +20,6 @@ type Defaults = {
   role?: "ADMIN" | "USER";
 };
 
-const selectClass =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-2.5 text-sm outline-none focus-visible:ring-3";
-
 /** Create mode shows username + initial password; edit mode shows profile fields only. */
 export function UserForm({
   mode,
@@ -34,14 +32,14 @@ export function UserForm({
   departments: Department[];
   defaults?: Defaults;
 }) {
-  const [state, formAction, pending] = useActionState(action, initialActionState);
+  const { state, onSubmit, pending } = useFormAction(action);
   const err = (name: string) => ({
     "aria-invalid": !!state.fieldErrors?.[name],
     "aria-describedby": state.fieldErrors?.[name] ? `${name}-error` : undefined,
   });
 
   return (
-    <form action={formAction} className="max-w-lg space-y-4">
+    <form onSubmit={onSubmit} className="max-w-lg space-y-4">
       {mode === "create" ? (
         <div className="space-y-2">
           <Label htmlFor="username">{t.username}</Label>

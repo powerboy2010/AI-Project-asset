@@ -6,9 +6,10 @@ if (!/\/asset_test(\?|$)/.test(process.env.DATABASE_URL ?? "")) {
   console.error("E2E must run against asset_test (check .env.test).");
   process.exit(1);
 }
-if (!process.env.E2E_SKIP_BUILD) buildStandalone();
+const DIST = ".next-e2e";
+if (!process.env.E2E_SKIP_BUILD) buildStandalone(DIST);
 
-const app = startStandalone({ port: Number(process.env.E2E_PORT ?? 3100) });
+const app = startStandalone({ port: Number(process.env.E2E_PORT ?? 3100), distDir: DIST });
 const stop = () => {
   app.kill();
   process.exit(0);

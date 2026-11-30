@@ -1,5 +1,5 @@
 import "server-only";
-import { ServiceError } from "@/lib/users/service";
+import { ServiceError } from "@/lib/service-error";
 import { th } from "@/messages/th";
 import type { ActionState } from "./action-types";
 
@@ -7,7 +7,9 @@ export type { ActionState } from "./action-types";
 
 /** Turn expected service errors into a message for the form; log anything unexpected. */
 export function toActionError(err: unknown): ActionState {
-  if (err instanceof ServiceError) return { error: err.message };
+  if (err instanceof ServiceError) {
+    return err.field ? { fieldErrors: { [err.field]: err.message } } : { error: err.message };
+  }
   console.error(err);
   return { error: th.common.unexpectedError };
 }

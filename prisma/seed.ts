@@ -1,7 +1,10 @@
 // npx prisma db seed (รันอัตโนมัติใน npm run db:reset)
-// ข้อมูลตัวอย่างจำนวนมาก (ทรัพย์สิน ~200 ชิ้น, คำขอยืม, รอบตรวจนับ) จะเพิ่มทีละส่วนตามขั้น 3-7
+// - ข้อมูลตั้งต้น (สถานะ, ประเภท, Admin คนแรก): ทุกฐานข้อมูล
+// - ข้อมูลตัวอย่าง (~200 ทรัพย์สิน ฯลฯ): เฉพาะเมื่อ SEED_DEMO_DATA="true" (เครื่องพัฒนา / staging)
+//   คำขอยืมและรอบตรวจนับตัวอย่างจะเพิ่มในขั้น 5 และ 7
 import { prisma } from "../src/lib/db";
 import { seedAdminFromEnv, seedBase } from "./seed-data";
+import { seedDemo } from "./seed-demo";
 
 async function main() {
   const [{ db }] = await prisma.$queryRaw<{ db: string }[]>`SELECT current_database() AS db`;
@@ -17,6 +20,23 @@ async function main() {
         ? `Created admin "${admin.username.toLowerCase()}".`
         : `Admin "${admin.username.toLowerCase()}" already exists (password unchanged).`,
     );
+  }
+
+  if (process.env.SEED_DEMO_DATA === "true") {
+    const owner = await prisma.user.findFirst({
+      where: { role: "ADMIN", deletedAt: null },
+      orderBy: { createdAt: "asc" },
+    });
+    if (!owner) {
+      console.log("Demo data skipped: needs an admin user first.");
+    } else {
+      const { created } = await seedDemo(prisma, owner.id);
+      console.log(
+        created
+          ? `Demo data: ${created} assets with departments, locations and brands.`
+          : "Demo data skipped: assets already exist.",
+      );
+    }
   }
 }
 

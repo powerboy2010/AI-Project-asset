@@ -5,25 +5,12 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/auth/config";
 import { normalizeUsername } from "@/lib/auth/login";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { deleteUserSessions } from "@/lib/auth/session";
+import { assertAdmin, isUniqueViolation, ServiceError, type Actor } from "@/lib/service-error";
 import { th } from "@/messages/th";
 
-/** Who is performing the action. Comes from requireUser() in the server action. */
-export type Actor = { id: string; role: "ADMIN" | "USER" };
-
-export class ServiceError extends Error {
-  constructor(
-    public readonly code: "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "INVALID",
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export { ServiceError, type Actor } from "@/lib/service-error";
 
 const t = th.users.errors;
-
-function assertAdmin(actor: Actor) {
-  if (actor.role !== "ADMIN") throw new ServiceError("FORBIDDEN", t.forbidden);
-}
 
 function assertPassword(password: string) {
   if (password.length < MIN_PASSWORD_LENGTH) throw new ServiceError("INVALID", t.passwordTooShort);
@@ -55,10 +42,6 @@ async function assertNotLastAdmin(user: User) {
     where: { role: "ADMIN", status: "ACTIVE", deletedAt: null, id: { not: user.id } },
   });
   if (others === 0) throw new ServiceError("CONFLICT", t.lastAdmin);
-}
-
-function isUniqueViolation(err: unknown) {
-  return typeof err === "object" && err !== null && "code" in err && err.code === "P2002";
 }
 
 // ---------- queries ----------
