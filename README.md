@@ -168,7 +168,7 @@ npx playwright install chromium
    - แก้ `CHANGE_ME` ใน `DATABASE_URL` ของทั้งสองไฟล์เป็นรหัสผ่านของผู้ใช้ `postgres`
    - ใน `.env` ตั้ง `AUTH_SECRET` เป็นค่าสุ่ม: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
    - คัดลอก `.env.staging.example` เป็น `.env.staging` ใส่รหัสผ่านเดียวกัน และ `AUTH_SECRET` อีกค่าหนึ่ง
-   - ตั้ง `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` (อย่างน้อย 12 ตัว) ใน `.env` และ `.env.staging` เป็นบัญชี Admin คนแรกที่ seed จะสร้าง
+   - ตั้ง `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` (อย่างน้อย 8 ตัว) ใน `.env` และ `.env.staging` เป็นบัญชี Admin คนแรกที่ seed จะสร้าง
 3. สร้างฐานข้อมูล `asset_dev`, `asset_test`, `asset_staging` (ใช้รหัสผ่านจาก `.env`):
 
 ```bash

@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth/password";
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth/config";
 import { DEFAULT_ASSET_TYPES, seedAdminFromEnv, seedBase } from "../../prisma/seed-data";
 import { resetDatabase } from "./helpers";
 
@@ -66,6 +67,6 @@ describe("seedAdminFromEnv", () => {
   it("rejects a short password", () => {
     expect(() =>
       seedAdminFromEnv({ SEED_ADMIN_USERNAME: "admin", SEED_ADMIN_PASSWORD: "short" }),
-    ).toThrow("12");
+    ).toThrow(String(MIN_PASSWORD_LENGTH));
   });
 });

@@ -1,5 +1,6 @@
 // ข้อมูลตั้งต้นที่ทุกฐานข้อมูลต้องมี (รวมถึง server จริง) รันซ้ำได้โดยไม่สร้างข้อมูลซ้ำ
 import type { PrismaClient } from "../src/generated/prisma/client";
+import { MIN_PASSWORD_LENGTH } from "../src/lib/auth/config";
 import { hashPassword } from "../src/lib/auth/password";
 
 export const DEFAULT_STATUSES = [
@@ -79,8 +80,8 @@ export function seedAdminFromEnv(env: Record<string, string | undefined> = proce
   const username = env.SEED_ADMIN_USERNAME?.trim();
   const password = env.SEED_ADMIN_PASSWORD;
   if (!username || !password || password === "CHANGE_ME") return undefined;
-  if (password.length < 12) {
-    throw new Error("SEED_ADMIN_PASSWORD must be at least 12 characters.");
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    throw new Error(`SEED_ADMIN_PASSWORD must be at least ${MIN_PASSWORD_LENGTH} characters.`);
   }
   return {
     username,
