@@ -16,7 +16,15 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "db:generate": "prisma generate",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "dev:https": "next dev -H 0.0.0.0 --experimental-https --experimental-https-key certs/key.pem --experimental-https-cert certs/cert.pem",
+    "staging": "node scripts/with-env.mjs .env.staging -- node scripts/staging.mjs",
+    "staging:start": "node scripts/with-env.mjs .env.staging -- node scripts/staging.mjs --no-build",
+    "cert": "node scripts/make-cert.mjs",
+    "db:create": "node scripts/create-databases.mjs",
+    "db:reset": "node scripts/with-env.mjs .env -- node scripts/db-reset.mjs",
+    "db:reset:staging": "node scripts/with-env.mjs .env.staging -- node scripts/db-reset.mjs",
+    "db:seed": "prisma db seed"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -51,11 +59,13 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
   "allowScripts": {
     "prisma@7.10.1": true,
-    "@prisma/engines@7.10.1": true
+    "@prisma/engines@7.10.1": true,
+    "esbuild@0.28.2": true
   }
 }

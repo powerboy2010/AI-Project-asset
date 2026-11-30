@@ -6,7 +6,7 @@
 - ให้พนักงานจองและยืมอุปกรณ์จาก catalog
 - ตรวจนับทรัพย์สินประจำเดือนด้วยการสแกน QR และออกเอกสารให้แต่ละแผนก
 
-**สถานะปัจจุบัน (2026-11-30):** ขั้น 0 (โครงโปรเจกต์) เสร็จแล้ว งานถัดไปคือ **ขั้น 0.5**
+**สถานะปัจจุบัน (2026-11-30):** ขั้น 0 เสร็จแล้ว ขั้น 0.5 เหลือทดสอบจากมือถือจริง (ดู [docs/local-test-server.md](docs/local-test-server.md)) งานถัดไปคือ **ขั้น 1**
 
 ---
 
@@ -165,15 +165,14 @@ npx playwright install chromium
    - คัดลอก `.env.example` เป็น `.env` และ `.env.test.example` เป็น `.env.test`
    - แก้ `CHANGE_ME` ใน `DATABASE_URL` ของทั้งสองไฟล์เป็นรหัสผ่านของผู้ใช้ `postgres`
    - ใน `.env` ตั้ง `AUTH_SECRET` เป็นค่าสุ่ม: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
-3. สร้างฐานข้อมูล (ถามรหัสผ่าน `postgres` ทุกคำสั่ง):
+   - คัดลอก `.env.staging.example` เป็น `.env.staging` ใส่รหัสผ่านเดียวกัน และ `AUTH_SECRET` อีกค่าหนึ่ง
+3. สร้างฐานข้อมูล `asset_dev`, `asset_test`, `asset_staging` (ใช้รหัสผ่านจาก `.env`):
 
 ```bash
-psql -U postgres -h localhost -c "CREATE DATABASE asset_dev"
+npm run db:create
 ```
 
-```bash
-psql -U postgres -h localhost -c "CREATE DATABASE asset_test"
-```
+4. ตั้งเครื่องเป็น test server ให้มือถือเข้าได้ผ่าน HTTPS: ทำตาม [docs/local-test-server.md](docs/local-test-server.md) หัวข้อ 1
 
 ## 4.2 คำสั่งที่ใช้บ่อย
 
@@ -182,7 +181,11 @@ psql -U postgres -h localhost -c "CREATE DATABASE asset_test"
 | `npm run dev` | เปิดเว็บโหมดพัฒนาที่ http://localhost:3000 |
 | `npm test` | รัน unit test และ integration test ที่ต่อ DB `asset_test` (อ่านจาก `.env.test`) |
 | `npm run test:unit` | รันเฉพาะ unit test (ไม่ต้องมี DB) |
-| `npm run test:e2e` | รัน E2E ด้วย Playwright ทั้งขนาดจอ desktop และมือถือ |
+| `npm run test:e2e` | รัน E2E ด้วย Playwright ทั้งขนาดจอ desktop และมือถือ (ถ้าเปิด `npm run dev` ค้างไว้ ให้ตั้ง `E2E_PORT=3000` ก่อนรัน) |
+| `npm run dev:https` | โหมดพัฒนาผ่าน HTTPS ให้มือถือเข้าที่ `https://<IP>:3000` |
+| `npm run staging` | build แบบ production แล้วเปิดผ่าน HTTPS ที่ `https://<IP>:3443` ใช้ DB `asset_staging` (`staging:start` = ไม่ build ใหม่) |
+| `npm run cert` | สร้าง certificate HTTPS ด้วย mkcert (รันใหม่เมื่อ IP เครื่องเปลี่ยน) |
+| `npm run db:reset` / `db:reset:staging` | ⚠️ ลบข้อมูลทั้งหมดใน `asset_dev` / `asset_staging` แล้วสร้างใหม่พร้อมข้อมูลตัวอย่าง |
 | `npm run lint` / `npm run typecheck` | ตรวจโค้ด |
 | `npm run format` | จัดรูปแบบโค้ดด้วย Prettier |
 | `npm run build` | build แบบ standalone สำหรับติดตั้งบน server |
@@ -193,7 +196,8 @@ psql -U postgres -h localhost -c "CREATE DATABASE asset_test"
 - `src/components/layout/` sidebar, เมนูมือถือ; `src/components/ui/` component ของ shadcn/ui
 - `src/lib/` โค้ดฝั่ง logic: `db.ts` (Prisma), `navigation.ts` (เมนูตามบทบาท), `storage.ts` (path ใน `STORAGE_DIR`)
 - `src/messages/th.ts` ข้อความภาษาไทยทั้งหมด
-- `prisma/schema.prisma` schema ฐานข้อมูล; `tests/db/` integration test ที่ต่อ DB; `e2e/` E2E test
+- `prisma/schema.prisma` schema ฐานข้อมูล, `prisma/seed.ts` ข้อมูลตัวอย่าง; `tests/db/` integration test ที่ต่อ DB; `e2e/` E2E test
+- `scripts/` script ที่ใช้ได้ทั้ง Windows และ macOS: โหลดไฟล์ env, สร้าง DB, reset DB, สร้าง certificate, staging + HTTPS proxy
 
 ---
 
@@ -205,7 +209,7 @@ psql -U postgres -h localhost -c "CREATE DATABASE asset_test"
 - [x] วางแผนการสร้าง
 - [x] เตรียมเครื่องพัฒนา (หัวข้อ 3)
 - [x] ขั้น 0: โครงโปรเจกต์ Next.js + เครื่องมือ test
-- [ ] ขั้น 0.5: ตั้งเครื่องพัฒนาเป็น test server (PostgreSQL, HTTPS ให้มือถือเข้าได้, ข้อมูลทดสอบ)
+- [ ] ขั้น 0.5: ตั้งเครื่องพัฒนาเป็น test server (PostgreSQL, HTTPS ให้มือถือเข้าได้, ข้อมูลทดสอบ) — script และคู่มือเสร็จแล้ว, staging ผ่าน HTTPS ทดสอบบนเครื่องผ่าน; รอทดสอบจากมือถือจริง (mkcert -install, firewall, ติดตั้ง CA บนมือถือ, เปิดกล้อง) และรัน `npm run db:reset`
 - [ ] ขั้น 1: ฐานข้อมูลหลัก
 - [ ] ขั้น 2: Login, การรอ 5 นาทีเมื่อ login ผิด, การ Block, User Management
 - [ ] ขั้น 3: ข้อมูลอ้างอิงและทะเบียนทรัพย์สิน

@@ -43,6 +43,7 @@ next-env.d.ts
 /src/generated/prisma
 !.env.example
 !.env.test.example
+!.env.staging.example
 
 # prisma generated client
 /src/generated/
@@ -55,3 +56,6 @@ next-env.d.ts
 
 # uploaded files (STORAGE_DIR)
 /storage/
+
+# local HTTPS certificates (mkcert)
+/certs/
