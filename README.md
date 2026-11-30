@@ -1,21 +1,22 @@
 # ระบบทะเบียนทรัพย์สิน IT (IT Asset Management)
 
 ระบบเว็บสำหรับแผนก IT ใช้สำหรับ:
+
 - เก็บทะเบียนทรัพย์สิน IT
 - ให้พนักงานจองและยืมอุปกรณ์จาก catalog
 - ตรวจนับทรัพย์สินประจำเดือนด้วยการสแกน QR และออกเอกสารให้แต่ละแผนก
 
-**สถานะปัจจุบัน (2026-11-30):** ออกแบบและวางแผนเสร็จแล้ว ยังไม่ได้เริ่มเขียนโค้ด งานถัดไปคือ **ขั้น 0**
+**สถานะปัจจุบัน (2026-11-30):** ขั้น 0 (โครงโปรเจกต์) เสร็จแล้ว งานถัดไปคือ **ขั้น 0.5**
 
 ---
 
 ## 1. เอกสารในโปรเจกต์
 
-| ไฟล์ | เนื้อหา |
-|---|---|
-| `README.md` (ไฟล์นี้) | จุดเริ่มต้น: เตรียมเครื่องจากศูนย์, วิธีส่งงานต่อให้ Claude, ความคืบหน้า |
-| `docs/superpowers/specs/2026-11-29-it-asset-management-design.md` | เอกสารออกแบบที่อนุมัติแล้ว: ระบบต้องทำอะไร และทำไม |
-| `docs/superpowers/plans/2026-11-29-it-asset-management-plan.md` | แผนการสร้างทีละขั้น (ขั้น 0 ถึง 9) |
+| ไฟล์                                                               | เนื้อหา                                                    |
+| ----------------------------------------------------------------- | -------------------------------------------------------- |
+| `README.md` (ไฟล์นี้)                                                | จุดเริ่มต้น: เตรียมเครื่องจากศูนย์, วิธีส่งงานต่อให้ Claude, ความคืบหน้า |
+| `docs/superpowers/specs/2026-11-29-it-asset-management-design.md` | เอกสารออกแบบที่อนุมัติแล้ว: ระบบต้องทำอะไร และทำไม              |
+| `docs/superpowers/plans/2026-11-29-it-asset-management-plan.md`   | แผนการสร้างทีละขั้น (ขั้น 0 ถึง 9)                              |
 
 ## 2. สรุปการตัดสินใจหลัก
 
@@ -148,14 +149,62 @@ cd AI-Project-asset
 
 ---
 
+## 4.1 ตั้งค่าโปรเจกต์ครั้งแรก (หลัง clone)
+
+1. ติดตั้ง package (จะสร้าง Prisma Client ให้อัตโนมัติ):
+
+```bash
+npm install
+```
+
+```bash
+npx playwright install chromium
+```
+
+2. สร้างไฟล์ตั้งค่าจากตัวอย่าง (ไฟล์ `.env*` ไม่ถูก commit):
+   - คัดลอก `.env.example` เป็น `.env` และ `.env.test.example` เป็น `.env.test`
+   - แก้ `CHANGE_ME` ใน `DATABASE_URL` ของทั้งสองไฟล์เป็นรหัสผ่านของผู้ใช้ `postgres`
+   - ใน `.env` ตั้ง `AUTH_SECRET` เป็นค่าสุ่ม: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
+3. สร้างฐานข้อมูล (ถามรหัสผ่าน `postgres` ทุกคำสั่ง):
+
+```bash
+psql -U postgres -h localhost -c "CREATE DATABASE asset_dev"
+```
+
+```bash
+psql -U postgres -h localhost -c "CREATE DATABASE asset_test"
+```
+
+## 4.2 คำสั่งที่ใช้บ่อย
+
+| คำสั่ง | ใช้ทำอะไร |
+|---|---|
+| `npm run dev` | เปิดเว็บโหมดพัฒนาที่ http://localhost:3000 |
+| `npm test` | รัน unit test และ integration test ที่ต่อ DB `asset_test` (อ่านจาก `.env.test`) |
+| `npm run test:unit` | รันเฉพาะ unit test (ไม่ต้องมี DB) |
+| `npm run test:e2e` | รัน E2E ด้วย Playwright ทั้งขนาดจอ desktop และมือถือ |
+| `npm run lint` / `npm run typecheck` | ตรวจโค้ด |
+| `npm run format` | จัดรูปแบบโค้ดด้วย Prettier |
+| `npm run build` | build แบบ standalone สำหรับติดตั้งบน server |
+
+### โครงสร้างโค้ด
+
+- `src/app/(app)/` หน้าที่อยู่ภายใต้ layout หลัก (sidebar ตามบทบาท)
+- `src/components/layout/` sidebar, เมนูมือถือ; `src/components/ui/` component ของ shadcn/ui
+- `src/lib/` โค้ดฝั่ง logic: `db.ts` (Prisma), `navigation.ts` (เมนูตามบทบาท), `storage.ts` (path ใน `STORAGE_DIR`)
+- `src/messages/th.ts` ข้อความภาษาไทยทั้งหมด
+- `prisma/schema.prisma` schema ฐานข้อมูล; `tests/db/` integration test ที่ต่อ DB; `e2e/` E2E test
+
+---
+
 ## 5. ความคืบหน้า
 
 ติ๊กเมื่อแต่ละขั้นเสร็จและ test ผ่านแล้ว รายละเอียดของแต่ละขั้นอยู่ในแผนการสร้าง
 
 - [x] ออกแบบระบบ (design doc อนุมัติแล้ว)
 - [x] วางแผนการสร้าง
-- [ ] เตรียมเครื่องพัฒนา (หัวข้อ 3)
-- [ ] ขั้น 0: โครงโปรเจกต์ Next.js + เครื่องมือ test
+- [x] เตรียมเครื่องพัฒนา (หัวข้อ 3)
+- [x] ขั้น 0: โครงโปรเจกต์ Next.js + เครื่องมือ test
 - [ ] ขั้น 0.5: ตั้งเครื่องพัฒนาเป็น test server (PostgreSQL, HTTPS ให้มือถือเข้าได้, ข้อมูลทดสอบ)
 - [ ] ขั้น 1: ฐานข้อมูลหลัก
 - [ ] ขั้น 2: Login, การรอ 5 นาทีเมื่อ login ผิด, การ Block, User Management
