@@ -10,6 +10,8 @@ generator client {
   provider        = "prisma-client"
   output          = "../src/generated/prisma"
   previewFeatures = ["partialIndexes"]
+  // CommonJS so Playwright (which loads TS as CJS) can import it too; Next/Vitest/tsx work with either.
+  moduleFormat    = "cjs"
 }
 
 datasource db {
@@ -34,33 +36,59 @@ enum AuthSource {
 }
 
 model User {
-  id               String     @id @default(cuid())
+  id                 String     @id @default(cuid())
   /// เก็บเป็นตัวพิมพ์เล็กเสมอ (normalize ใน service) เพื่อให้ไม่ซ้ำแบบไม่สนตัวพิมพ์
-  username         String
-  fullName         String
-  email            String?
-  departmentId     Int?
-  role             Role       @default(USER)
-  status           UserStatus @default(ACTIVE)
-  authSource       AuthSource @default(LOCAL)
+  username           String
+  fullName           String
+  email              String?
+  departmentId       Int?
+  role               Role       @default(USER)
+  status             UserStatus @default(ACTIVE)
+  authSource         AuthSource @default(LOCAL)
   /// ผู้ใช้ AD ไม่มี password hash
-  passwordHash     String?
-  /// จำนวนครั้งที่ login ผิดติดกัน (ใช้หน่วงเวลา 5 นาทีเมื่อผิดครบ 5 ครั้ง)
-  failedLoginCount Int        @default(0)
-  lockedUntil      DateTime?
-  lastLoginAt      DateTime?
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
-  deletedAt        DateTime?
+  passwordHash       String?
+  /// ต้องเปลี่ยนรหัสผ่านตอน login ครั้งถัดไป (ตั้งเมื่อ Admin สร้างหรือรีเซ็ตรหัสให้)
+  mustChangePassword Boolean    @default(false)
+  lastLoginAt        DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  deletedAt          DateTime?
 
   department     Department?  @relation(fields: [departmentId], references: [id])
   assetsCreated  Asset[]      @relation("AssetCreatedBy")
   assetsUpdated  Asset[]      @relation("AssetUpdatedBy")
   photosUploaded AssetPhoto[]
   auditLogs      AuditLog[]
+  sessions       Session[]
 
   @@unique([username], map: "User_username_active_key", where: { deletedAt: null })
   @@index([departmentId])
+}
+
+/// session ของผู้ที่ login อยู่ ตรวจทุก request (ถ้าผู้ใช้ถูก Block/ลบ session จะใช้ไม่ได้ทันที)
+model Session {
+  /// SHA-256 ของ token ใน cookie (ไม่เก็บ token ตัวจริง ถ้า DB หลุดก็นำไปใช้ไม่ได้)
+  id         String   @id
+  userId     String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  ip         String?
+  userAgent  String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// ตัวนับ login ผิดติดกันต่อ username (รวม username ที่ไม่มีอยู่จริง เพื่อไม่ให้เดาได้ว่า username ไหนมีจริง)
+/// ผิดครบ 5 ครั้ง ต้องรอ 5 นาที; login สำเร็จหรือหมดเวลาแล้วตัวนับเริ่มใหม่; Admin ปลดได้
+model LoginThrottle {
+  username    String    @id
+  failedCount Int       @default(0)
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
 }
 
 // ---------- ข้อมูลอ้างอิง ----------

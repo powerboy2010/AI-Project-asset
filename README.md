@@ -6,7 +6,7 @@
 - ให้พนักงานจองและยืมอุปกรณ์จาก catalog
 - ตรวจนับทรัพย์สินประจำเดือนด้วยการสแกน QR และออกเอกสารให้แต่ละแผนก
 
-**สถานะปัจจุบัน (2026-11-30):** ขั้น 0 เสร็จแล้ว ขั้น 0.5 เหลือทดสอบจากมือถือจริง (ดู [docs/local-test-server.md](docs/local-test-server.md)) ขั้น 1 (ฐานข้อมูลหลัก) เสร็จแล้ว งานถัดไปคือ **ขั้น 2**
+**สถานะปัจจุบัน (2026-11-30):** ขั้น 0 เสร็จแล้ว ขั้น 0.5 เหลือทดสอบจากมือถือจริง (ดู [docs/local-test-server.md](docs/local-test-server.md)) ขั้น 1–2 เสร็จแล้ว งานถัดไปคือ **ขั้น 3**
 
 ---
 
@@ -23,7 +23,9 @@
 - **Tech stack:** Next.js (TypeScript) + PostgreSQL + Prisma, UI ใช้ Tailwind + shadcn/ui
 - **Server จริง:** Windows Server 2022 ภายในองค์กร รัน Node เป็น Windows Service หลัง IIS พร้อม HTTPS ไม่ใช้ Docker
 - **ระหว่างพัฒนา:** ใช้เครื่องพัฒนาเป็น test server (ขั้น 0.5) แล้วค่อยติดตั้งบน server จริง
-- **Login:** รอบแรกใช้บัญชี local พร้อมหน้า User Management ส่วน AD ทำ phase หลัง โดยออกแบบให้เสียบเพิ่มได้
+- **Login:** รอบแรกใช้บัญชี local พร้อมหน้า User Management ส่วน AD ทำ phase หลัง โดยออกแบบให้เสียบเพิ่มได้ (`AuthProvider`)
+  - session เก็บในฐานข้อมูล (ตาราง `Session`) เขียนเองแทน Auth.js เพราะ Auth.js ใช้ session ใน DB กับการ login ด้วยรหัสผ่าน (Credentials) ไม่ได้ ทำให้ตรวจการ Block ทุก request ไม่ได้ (ตัดสินใจในขั้น 2)
+  - Admin สร้างหรือรีเซ็ตรหัสให้ → ผู้ใช้ต้องเปลี่ยนรหัสเองตอน login ครั้งถัดไป
   - login ผิดเกิน 5 ครั้ง ต้องรอ 5 นาที
 - **บทบาท:** Admin (IT) และ User ส่วนการ Block เป็นสถานะของบัญชี ไม่ใช่บทบาท
 - **การยืม:**
@@ -195,7 +197,7 @@ npm run db:reset:staging
 | `npm run dev` | เปิดเว็บโหมดพัฒนาที่ http://localhost:3000 |
 | `npm test` | รัน unit test และ integration test ที่ต่อ DB `asset_test` (อ่านจาก `.env.test`) |
 | `npm run test:unit` | รันเฉพาะ unit test (ไม่ต้องมี DB) |
-| `npm run test:e2e` | รัน E2E ด้วย Playwright ทั้งขนาดจอ desktop และมือถือ (ถ้าเปิด `npm run dev` ค้างไว้ ให้ตั้ง `E2E_PORT=3000` ก่อนรัน) |
+| `npm run test:e2e` | รัน E2E ด้วย Playwright ทั้งขนาดจอ desktop และมือถือ: build แบบ production แล้วเปิด server ที่ port 3100 ต่อ DB `asset_test` (ล้างข้อมูลและสร้างบัญชีทดสอบให้เอง) ตั้ง `E2E_SKIP_BUILD=1` เพื่อใช้ build เดิม |
 | `npm run dev:https` | โหมดพัฒนาผ่าน HTTPS ให้มือถือเข้าที่ `https://<IP>:3000` |
 | `npm run staging` | build แบบ production แล้วเปิดผ่าน HTTPS ที่ `https://<IP>:3443` ใช้ DB `asset_staging` (`staging:start` = ไม่ build ใหม่) |
 | `npm run cert` | สร้าง certificate HTTPS ด้วย mkcert (รันใหม่เมื่อ IP เครื่องเปลี่ยน) |
@@ -227,7 +229,7 @@ npm run db:reset:staging
 - [x] ขั้น 0: โครงโปรเจกต์ Next.js + เครื่องมือ test
 - [ ] ขั้น 0.5: ตั้งเครื่องพัฒนาเป็น test server (PostgreSQL, HTTPS ให้มือถือเข้าได้, ข้อมูลทดสอบ) — script และคู่มือเสร็จแล้ว, staging ผ่าน HTTPS ทดสอบบนเครื่องผ่าน; รอทดสอบจากมือถือจริง (mkcert -install, firewall, ติดตั้ง CA บนมือถือ, เปิดกล้อง) และรัน `npm run db:reset`
 - [x] ขั้น 1: ฐานข้อมูลหลัก
-- [ ] ขั้น 2: Login, การรอ 5 นาทีเมื่อ login ผิด, การ Block, User Management
+- [x] ขั้น 2: Login, การรอ 5 นาทีเมื่อ login ผิด, การ Block, User Management
 - [ ] ขั้น 3: ข้อมูลอ้างอิงและทะเบียนทรัพย์สิน
 - [ ] ขั้น 4: Excel, ป้าย QR, ระบบสร้าง PDF ภาษาไทย
 - [ ] ขั้น 5: Catalog, การจองแบบกันจองซ้อน, ใบยืม-คืน

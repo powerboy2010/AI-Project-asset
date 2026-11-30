@@ -1,3 +1,4 @@
+import { Gate } from "@/components/auth/gate";
 import { th } from "@/messages/th";
 import { CameraCheck } from "./camera-check";
 
@@ -8,7 +9,7 @@ export default function CameraTestPage() {
         <h1 className="text-2xl font-semibold">{th.cameraTest.title}</h1>
         <p className="text-muted-foreground">{th.cameraTest.description}</p>
       </div>
-      <CameraCheck />
+      <Gate>{() => <CameraCheck />}</Gate>
     </div>
   );
 }
